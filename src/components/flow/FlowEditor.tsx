@@ -16,18 +16,21 @@ import {
 } from "@xyflow/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import "@xyflow/react/dist/style.css";
+import { X } from "lucide-react";
 import { loadAIConfig } from "../../lib/ai-client";
 import { loadGraph, saveGraph } from "../../lib/graph-storage";
 import {
 	generateAIMarkdown,
 	generateSimpleMarkdown,
+	refineSkillContent,
 } from "../../lib/markdown-generator";
-import type { AIConfig, GraphData } from "../../types";
-import MarkdownPreview from "./MarkdownPreview";
+import type { AIConfig, GraphData, SkillNodeData } from "../../types";
+import { Button } from "../ui/button";
+import { SidebarInset, SidebarProvider } from "../ui/sidebar";
 import CategoryNode from "./nodes/CategoryNode";
 import OutputNode from "./nodes/OutputNode";
 import SkillNode from "./nodes/SkillNode";
-import Sidebar from "./Sidebar";
+import AppSidebar from "./Sidebar";
 
 const nodeTypes: NodeTypes = {
 	skill: SkillNode,
@@ -56,7 +59,6 @@ function FlowEditorInner({ apiConfig }: FlowEditorInnerProps) {
 	const { screenToFlowPosition } = useReactFlow();
 	const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
 	const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
-	const [previewMarkdown, setPreviewMarkdown] = useState<string | null>(null);
 	const [generating, setGenerating] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -82,7 +84,7 @@ function FlowEditorInner({ apiConfig }: FlowEditorInnerProps) {
 					id: getId(),
 					type: "output",
 					position: { x: 600, y: 160 },
-					data: { title: "SKILL.md" },
+					data: { title: "SKILL.md", markdown: "" },
 				},
 			] as Node[]);
 		}
@@ -129,6 +131,7 @@ function FlowEditorInner({ apiConfig }: FlowEditorInnerProps) {
 				nodeData.description = "";
 			} else if (type === "output") {
 				nodeData.title = "SKILL.md";
+				nodeData.markdown = "";
 			}
 
 			const newNode = {
@@ -169,6 +172,7 @@ function FlowEditorInner({ apiConfig }: FlowEditorInnerProps) {
 				nodeData.description = "";
 			} else if (type === "output") {
 				nodeData.title = "SKILL.md";
+				nodeData.markdown = "";
 			}
 
 			const newNode = { id, type, position, data: nodeData } as Node;
@@ -203,7 +207,18 @@ function FlowEditorInner({ apiConfig }: FlowEditorInnerProps) {
 						edges,
 						apiConfig,
 					);
-					setPreviewMarkdown(md);
+					if (!md) {
+						setError("Connect skill nodes to this output node first");
+						setGenerating(false);
+						return;
+					}
+					setNodes((nds) =>
+						nds.map((n) =>
+							n.id === outputNodeId
+								? { ...n, data: { ...n.data, markdown: md } }
+								: n,
+						),
+					);
 				} else {
 					const md = generateSimpleMarkdown(outputNodeId, nodes, edges);
 					if (!md) {
@@ -211,14 +226,66 @@ function FlowEditorInner({ apiConfig }: FlowEditorInnerProps) {
 						setGenerating(false);
 						return;
 					}
-					setPreviewMarkdown(md);
+					setNodes((nds) =>
+						nds.map((n) =>
+							n.id === outputNodeId
+								? { ...n, data: { ...n.data, markdown: md } }
+								: n,
+						),
+					);
 				}
 			} catch (err) {
 				setError(err instanceof Error ? err.message : "Unknown error");
 			}
 			setGenerating(false);
 		},
-		[nodes, edges, apiConfig],
+		[nodes, edges, apiConfig, setNodes],
+	);
+
+	const handleSkillRefine = useCallback(
+		async (skillNodeId: string) => {
+			setError(null);
+			setGenerating(true);
+			try {
+				if (!apiConfig?.apiKey) {
+					setError("Configure your API key in the bottom bar first");
+					setGenerating(false);
+					return;
+				}
+
+				const skillNode = nodes.find((n) => n.id === skillNodeId);
+				if (!skillNode || skillNode.type !== "skill") {
+					setGenerating(false);
+					return;
+				}
+
+				const skillData = skillNode.data as SkillNodeData;
+				if (!skillData.content?.trim()) {
+					setError("Add some content to the skill before refining");
+					setGenerating(false);
+					return;
+				}
+
+				const refined = await refineSkillContent(
+					skillData.name || "Untitled Skill",
+					skillData.content,
+					skillData.libraries || [],
+					apiConfig,
+				);
+
+				setNodes((nds) =>
+					nds.map((n) =>
+						n.id === skillNodeId
+							? { ...n, data: { ...n.data, content: refined } }
+							: n,
+					),
+				);
+			} catch (err) {
+				setError(err instanceof Error ? err.message : "Unknown error");
+			}
+			setGenerating(false);
+		},
+		[nodes, apiConfig, setNodes],
 	);
 
 	useEffect(() => {
@@ -226,66 +293,73 @@ function FlowEditorInner({ apiConfig }: FlowEditorInnerProps) {
 			const { nodeId: outputNodeId, useAI } = (e as CustomEvent).detail;
 			void handleGenerate(outputNodeId, useAI);
 		}
+		function onSkillRefine(e: Event) {
+			const { nodeId: skillNodeId } = (e as CustomEvent).detail;
+			void handleSkillRefine(skillNodeId);
+		}
 		window.addEventListener("skill-generate", onSkillGenerate);
-		return () => window.removeEventListener("skill-generate", onSkillGenerate);
-	}, [handleGenerate]);
+		window.addEventListener("skill-refine", onSkillRefine);
+		return () => {
+			window.removeEventListener("skill-generate", onSkillGenerate);
+			window.removeEventListener("skill-refine", onSkillRefine);
+		};
+	}, [handleGenerate, handleSkillRefine]);
 
 	return (
-		<div className="flow-container">
-			<Sidebar
+		<SidebarProvider>
+			<AppSidebar
 				onAddNode={addNode}
 				onImport={handleImport}
 				nodesLength={nodes.length}
 				edgesLength={edges.length}
 			/>
-
-			<div className="flow-canvas" ref={reactFlowWrapper}>
-				<ReactFlow
-					nodes={nodes}
-					edges={edges}
-					onNodesChange={onNodesChange}
-					onEdgesChange={onEdgesChange}
-					onConnect={onConnect}
-					onDrop={onDrop}
-					onDragOver={onDragOver}
-					nodeTypes={nodeTypes}
-					defaultEdgeOptions={defaultEdgeOptions}
-					fitView
-					deleteKeyCode={["Backspace", "Delete"]}
-					className="flow-canvas-inner"
-				>
-					<Background gap={20} size={1.5} color="var(--flow-dot)" />
-					<Controls className="flow-controls" />
-					<MiniMap
-						className="flow-minimap"
-						maskColor="var(--flow-minimap-mask)"
-					/>
-				</ReactFlow>
-			</div>
-
-			{error && (
-				<div className="flow-error">
-					<span>{error}</span>
-					<button type="button" onClick={() => setError(null)}>
-						✕
-					</button>
+			<SidebarInset className="relative overflow-hidden">
+				<div className="flow-canvas h-full w-full" ref={reactFlowWrapper}>
+					<ReactFlow
+						nodes={nodes}
+						edges={edges}
+						onNodesChange={onNodesChange}
+						onEdgesChange={onEdgesChange}
+						onConnect={onConnect}
+						onDrop={onDrop}
+						onDragOver={onDragOver}
+						nodeTypes={nodeTypes}
+						defaultEdgeOptions={defaultEdgeOptions}
+						fitView
+						deleteKeyCode={["Backspace", "Delete"]}
+						className="flow-canvas-inner"
+					>
+						<Background gap={20} size={1.5} color="var(--flow-dot)" />
+						<Controls className="flow-controls" />
+						<MiniMap
+							className="flow-minimap"
+							maskColor="var(--flow-minimap-mask)"
+						/>
+					</ReactFlow>
 				</div>
-			)}
 
-			{generating && (
-				<div className="flow-generating">
-					<div className="flow-spinner" />
-					<span>Generating...</span>
-				</div>
-			)}
+				{error && (
+					<div className="flow-error">
+						<span>{error}</span>
+						<Button
+							variant="ghost"
+							size="icon-xs"
+							onClick={() => setError(null)}
+							className="text-destructive opacity-60 hover:opacity-100"
+						>
+							<X className="size-3.5" />
+						</Button>
+					</div>
+				)}
 
-			{previewMarkdown && (
-				<MarkdownPreview
-					markdown={previewMarkdown}
-					onClose={() => setPreviewMarkdown(null)}
-				/>
-			)}
-		</div>
+				{generating && (
+					<div className="flow-generating">
+						<div className="flow-spinner" />
+						<span>Generating...</span>
+					</div>
+				)}
+			</SidebarInset>
+		</SidebarProvider>
 	);
 }
 

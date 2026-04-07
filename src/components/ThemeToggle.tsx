@@ -1,4 +1,6 @@
+import { Monitor, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Button } from "./ui/button";
 
 type ThemeMode = "light" | "dark" | "auto";
 
@@ -49,13 +51,21 @@ export default function ThemeToggle() {
 	}
 
 	return (
-		<button
-			type="button"
+		<Button
+			variant="outline"
+			size="sm"
+			className="w-full justify-center gap-2 text-xs"
 			onClick={toggleMode}
 			aria-label={`Theme: ${mode}. Click to switch.`}
-			className="rounded-lg border border-[var(--apple-border)] bg-[var(--apple-glass)] px-3 py-1.5 text-xs font-medium text-[var(--apple-text-soft)] transition hover:text-[var(--apple-text)] hover:bg-[var(--apple-surface)]"
 		>
+			{mode === "auto" ? (
+				<Monitor className="size-3.5" />
+			) : mode === "dark" ? (
+				<Moon className="size-3.5" />
+			) : (
+				<Sun className="size-3.5" />
+			)}
 			{mode === "auto" ? "Auto" : mode === "dark" ? "Dark" : "Light"}
-		</button>
+		</Button>
 	);
 }

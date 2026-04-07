@@ -134,6 +134,7 @@ export async function generateAIMarkdown(
 	const outputNode = nodes.find((n) => n.id === outputNodeId);
 	const outputData = outputNode?.data as OutputNodeData | undefined;
 	const title = outputData?.title || "SKILL";
+	const existingMarkdown = outputData?.markdown || "";
 
 	const contents = skills.map((s) => {
 		const libs =
@@ -144,5 +145,36 @@ export async function generateAIMarkdown(
 
 	contents.unshift(`Title: ${title}`);
 
+	if (existingMarkdown) {
+		contents.unshift(
+			`Current SKILL.md content to refine/improve:\n\n${existingMarkdown}`,
+		);
+	}
+
 	return generateWithAI(contents, config);
+}
+
+export async function refineSkillContent(
+	skillName: string,
+	currentContent: string,
+	libraries: string[],
+	config: AIConfig,
+): Promise<string> {
+	const parts: string[] = [];
+	parts.push(`Skill name: ${skillName}`);
+	if (libraries.length > 0) {
+		parts.push(`Libraries: ${libraries.join(", ")}`);
+	}
+	parts.push(`Current content:\n\n${currentContent}`);
+	parts.push(
+		"Please refine and expand this skill's guidelines. Keep it concise, direct, and instructional. Return ONLY the refined content text, no headers or markdown formatting for the skill name.",
+	);
+
+	return generateWithAI(
+		[
+			"You are a technical writer refining coding skill guidelines for an AI assistant SKILL.md file. Improve clarity, add specific examples where helpful, and ensure guidelines are actionable. Return ONLY the refined content.",
+			parts.join("\n\n"),
+		],
+		config,
+	);
 }

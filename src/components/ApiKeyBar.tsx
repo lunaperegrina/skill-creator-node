@@ -1,7 +1,22 @@
+import { ChevronDown, ChevronUp, Eye, EyeOff } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { loadAIConfig, saveAIConfig } from "../lib/ai-client";
 import { getProviderModels, providers } from "../lib/providers";
 import type { AIConfig, AIModel, AIProvider } from "../types";
+import { Button } from "./ui/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "./ui/collapsible";
+import { Input } from "./ui/input";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "./ui/select";
 
 export default function ApiKeyBar() {
 	const [expanded, setExpanded] = useState(false);
@@ -71,109 +86,148 @@ export default function ApiKeyBar() {
 	const hasKey = apiKey.length > 0;
 
 	return (
-		<div className={`api-bar ${expanded ? "is-expanded" : ""}`}>
-			<button
-				type="button"
-				className="api-bar-toggle"
-				onClick={() => setExpanded(!expanded)}
-			>
-				<span className={`api-bar-status ${hasKey ? "is-connected" : ""}`} />
-				<span className="api-bar-label">
-					{hasKey ? `${selectedProvider?.name} · ${model}` : "Configure AI"}
-				</span>
-				<span className="api-bar-chevron">{expanded ? "▾" : "▴"}</span>
-			</button>
-
-			{expanded && (
-				<div className="api-bar-body">
-					<div className="api-bar-field">
-						<label htmlFor="ai-provider" className="api-bar-label-field">
-							Provider
-						</label>
-						<select
-							id="ai-provider"
-							className="api-bar-select"
-							value={provider}
-							onChange={(e) => handleProviderChange(e.target.value)}
-						>
-							{providers.map((p: AIProvider) => (
-								<option key={p.id} value={p.id}>
-									{p.name}
-								</option>
-							))}
-						</select>
-					</div>
-
-					{selectedProvider?.custom && (
-						<div className="api-bar-field">
-							<label htmlFor="ai-url" className="api-bar-label-field">
-								Base URL
-							</label>
-							<input
-								id="ai-url"
-								type="url"
-								className="api-bar-input"
-								placeholder="https://api.example.com/v1"
-								value={customBaseUrl}
-								onChange={(e) => handleCustomUrlChange(e.target.value)}
-							/>
-						</div>
+		<Collapsible open={expanded} onOpenChange={setExpanded}>
+			<div className="rounded-lg border border-border bg-muted/50 overflow-hidden">
+				<CollapsibleTrigger
+					render={
+						<Button
+							variant="ghost"
+							size="sm"
+							className="w-full justify-start gap-2 px-3 py-1.5 h-auto text-[11px] font-medium"
+						/>
+					}
+				>
+					<span
+						className={`size-1.5 rounded-full shrink-0 transition-colors ${hasKey ? "bg-green-500 shadow-[0_0_6px_rgba(34,197,94,0.4)]" : "bg-muted-foreground"}`}
+					/>
+					<span className="flex-1 text-left">
+						{hasKey ? `${selectedProvider?.name} · ${model}` : "Configure AI"}
+					</span>
+					{expanded ? (
+						<ChevronUp className="size-3 text-muted-foreground" />
+					) : (
+						<ChevronDown className="size-3 text-muted-foreground" />
 					)}
-
-					<div className="api-bar-field">
-						<label htmlFor="ai-model" className="api-bar-label-field">
-							Model
-						</label>
-						{models.length > 0 ? (
-							<select
-								id="ai-model"
-								className="api-bar-select"
-								value={model}
-								onChange={(e) => handleModelChange(e.target.value)}
+				</CollapsibleTrigger>
+				<CollapsibleContent>
+					<div className="flex flex-col gap-2 px-3 pb-3">
+						<div className="flex flex-col gap-1.5">
+							<label
+								htmlFor="ai-provider"
+								className="text-[11px] font-semibold tracking-wide text-muted-foreground"
 							>
-								{models.map((m: AIModel) => (
-									<option key={m.id} value={m.id}>
-										{m.name}
-									</option>
-								))}
-							</select>
-						) : (
-							<input
-								id="ai-model"
-								type="text"
-								className="api-bar-input"
-								placeholder="model-name"
-								value={model}
-								onChange={(e) => handleModelChange(e.target.value)}
-							/>
+								Provider
+							</label>
+							<Select
+								value={provider}
+								onValueChange={(v) => {
+									if (v) handleProviderChange(v);
+								}}
+							>
+								<SelectTrigger className="w-full h-7 text-[12px]">
+									<SelectValue />
+								</SelectTrigger>
+								<SelectContent>
+									{providers.map((p: AIProvider) => (
+										<SelectItem key={p.id} value={p.id}>
+											{p.name}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</div>
+
+						{selectedProvider?.custom && (
+							<div className="flex flex-col gap-1.5">
+								<label
+									htmlFor="ai-url"
+									className="text-[11px] font-semibold tracking-wide text-muted-foreground"
+								>
+									Base URL
+								</label>
+								<Input
+									id="ai-url"
+									type="url"
+									placeholder="https://api.example.com/v1"
+									value={customBaseUrl}
+									onChange={(e) => handleCustomUrlChange(e.target.value)}
+									className="h-7 text-[12px]"
+								/>
+							</div>
 						)}
-					</div>
 
-					<div className="api-bar-field">
-						<label htmlFor="ai-key" className="api-bar-label-field">
-							API Key
-						</label>
-						<div className="api-bar-key-wrap">
-							<input
-								id="ai-key"
-								type={showKey ? "text" : "password"}
-								className="api-bar-input"
-								placeholder="sk-..."
-								value={apiKey}
-								onChange={(e) => handleApiKeyChange(e.target.value)}
-							/>
-							<button
-								type="button"
-								className="api-bar-eye"
-								onClick={() => setShowKey(!showKey)}
-								aria-label={showKey ? "Hide API key" : "Show API key"}
+						<div className="flex flex-col gap-1.5">
+							<label
+								htmlFor="ai-model"
+								className="text-[11px] font-semibold tracking-wide text-muted-foreground"
 							>
-								{showKey ? "◉" : "○"}
-							</button>
+								Model
+							</label>
+							{models.length > 0 ? (
+								<Select
+									value={model}
+									onValueChange={(v) => {
+										if (v) handleModelChange(v);
+									}}
+								>
+									<SelectTrigger className="w-full h-7 text-[12px]">
+										<SelectValue />
+									</SelectTrigger>
+									<SelectContent>
+										{models.map((m: AIModel) => (
+											<SelectItem key={m.id} value={m.id}>
+												{m.name}
+											</SelectItem>
+										))}
+									</SelectContent>
+								</Select>
+							) : (
+								<Input
+									id="ai-model"
+									type="text"
+									placeholder="model-name"
+									value={model}
+									onChange={(e) => handleModelChange(e.target.value)}
+									className="h-7 text-[12px]"
+								/>
+							)}
+						</div>
+
+						<div className="flex flex-col gap-1.5">
+							<label
+								htmlFor="ai-key"
+								className="text-[11px] font-semibold tracking-wide text-muted-foreground"
+							>
+								API Key
+							</label>
+							<div className="relative flex items-center">
+								<Input
+									id="ai-key"
+									type={showKey ? "text" : "password"}
+									placeholder="sk-..."
+									value={apiKey}
+									onChange={(e) => handleApiKeyChange(e.target.value)}
+									className="h-7 text-[12px] pr-8"
+								/>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon-xs"
+									className="absolute right-1 text-muted-foreground hover:text-foreground"
+									onClick={() => setShowKey(!showKey)}
+									aria-label={showKey ? "Hide API key" : "Show API key"}
+								>
+									{showKey ? (
+										<EyeOff className="size-3.5" />
+									) : (
+										<Eye className="size-3.5" />
+									)}
+								</Button>
+							</div>
 						</div>
 					</div>
-				</div>
-			)}
-		</div>
+				</CollapsibleContent>
+			</div>
+		</Collapsible>
 	);
 }

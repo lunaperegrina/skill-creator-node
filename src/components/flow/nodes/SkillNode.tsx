@@ -1,14 +1,26 @@
 import type { NodeProps } from "@xyflow/react";
 import { Handle, Position } from "@xyflow/react";
-import { memo, useState } from "react";
+import { Eye, Pencil, Sparkles } from "lucide-react";
+import { lazy, memo, Suspense, useState } from "react";
 import type { SkillNodeData } from "../../../types";
+import { Button } from "../../ui/button";
 import LibSelect from "../LibSelect";
 
-function SkillNode({ data, selected }: NodeProps) {
+const MarkdownPreview = lazy(() => import("./MarkdownPreview"));
+
+function SkillNode({ id, data, selected }: NodeProps) {
 	const d = data as unknown as SkillNodeData;
 	const [name, setName] = useState(d.name || "Skill");
 	const [content, setContent] = useState(d.content || "");
 	const [libraries, setLibraries] = useState<string[]>(d.libraries || []);
+	const [mode, setMode] = useState<"edit" | "preview">("edit");
+
+	function emitRefine() {
+		const event = new CustomEvent("skill-refine", {
+			detail: { nodeId: id },
+		});
+		window.dispatchEvent(event);
+	}
 
 	return (
 		<div className={`flow-node skill-node ${selected ? "is-selected" : ""}`}>
@@ -26,16 +38,65 @@ function SkillNode({ data, selected }: NodeProps) {
 					placeholder="Skill name..."
 				/>
 			</div>
-			<textarea
-				className="flow-node-textarea"
-				value={content}
-				onChange={(e) => {
-					setContent(e.target.value);
-					d.content = e.target.value;
-				}}
-				placeholder="Describe the guidelines for this skill..."
-				rows={5}
-			/>
+			<div className="flow-node-mode-toggle">
+				<Button
+					variant={mode === "edit" ? "default" : "ghost"}
+					size="sm"
+					className="flex-1 text-xs"
+					onClick={() => setMode("edit")}
+				>
+					<Pencil className="size-3" />
+					Edit
+				</Button>
+				<Button
+					variant={mode === "preview" ? "default" : "ghost"}
+					size="sm"
+					className="flex-1 text-xs"
+					onClick={() => setMode("preview")}
+				>
+					<Eye className="size-3" />
+					Preview
+				</Button>
+			</div>
+			{mode === "edit" ? (
+				<textarea
+					className="flow-node-textarea"
+					value={content}
+					onChange={(e) => {
+						setContent(e.target.value);
+						d.content = e.target.value;
+					}}
+					placeholder="Describe the guidelines for this skill..."
+					rows={20}
+				/>
+			) : (
+				<div className="flow-node-preview">
+					{content ? (
+						<Suspense
+							fallback={
+								<span className="text-xs text-muted-foreground">
+									Loading...
+								</span>
+							}
+						>
+							<MarkdownPreview content={content} />
+						</Suspense>
+					) : (
+						<p className="flow-node-preview-empty">
+							No content yet. Switch to Edit to write.
+						</p>
+					)}
+				</div>
+			)}
+			<Button
+				variant="outline"
+				size="sm"
+				className="w-full text-xs mt-2"
+				onClick={emitRefine}
+			>
+				<Sparkles className="size-3.5" />
+				Refine with AI
+			</Button>
 			<LibSelect
 				selected={libraries}
 				onChange={(libs) => {

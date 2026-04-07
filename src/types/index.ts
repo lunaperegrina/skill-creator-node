@@ -13,6 +13,7 @@ export interface CategoryNodeData extends Record<string, unknown> {
 
 export interface OutputNodeData extends Record<string, unknown> {
 	title: string;
+	markdown: string;
 }
 
 export type FlowNode =

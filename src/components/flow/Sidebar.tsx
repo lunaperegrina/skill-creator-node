@@ -1,8 +1,23 @@
-import { useCallback, useRef } from "react";
 import { Link } from "@tanstack/react-router";
+import { Download, Upload } from "lucide-react";
+import { useCallback, useRef } from "react";
 import { exportGraph, importGraph } from "../../lib/graph-storage";
 import ApiKeyBar from "../ApiKeyBar";
 import ThemeToggle from "../ThemeToggle";
+import { Button } from "../ui/button";
+import { Separator } from "../ui/separator";
+import {
+	Sidebar,
+	SidebarContent,
+	SidebarFooter,
+	SidebarGroup,
+	SidebarGroupContent,
+	SidebarGroupLabel,
+	SidebarHeader,
+	SidebarMenu,
+	SidebarMenuButton,
+	SidebarMenuItem,
+} from "../ui/sidebar";
 
 interface SidebarProps {
 	onAddNode: (type: string) => void;
@@ -11,7 +26,7 @@ interface SidebarProps {
 	edgesLength: number;
 }
 
-export default function Sidebar({
+export default function AppSidebar({
 	onAddNode,
 	onImport,
 	nodesLength,
@@ -61,91 +76,128 @@ export default function Sidebar({
 	}
 
 	return (
-		<div className="sidebar">
-			<div className="sidebar-header">
-				<Link to="/" className="sidebar-logo">
-					<span className="sidebar-logo-dot" />
+		<Sidebar variant="inset" collapsible="none">
+			<SidebarHeader className="px-4 py-3">
+				<Link
+					to="/"
+					className="flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground hover:opacity-80 transition-opacity"
+				>
+					<span className="size-2 rounded-full bg-primary shrink-0" />
 					Skill Creator
 				</Link>
-			</div>
+			</SidebarHeader>
 
-			<div className="sidebar-content">
-				<div className="sidebar-title">Nodes</div>
+			<SidebarContent className="px-3">
+				<SidebarGroup>
+					<SidebarGroupLabel>Nodes</SidebarGroupLabel>
+					<SidebarGroupContent>
+						<SidebarMenu className="w-full gap-4">
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									draggable
+									onDragStart={(e: React.DragEvent) => onDragStart(e, "skill")}
+									onClick={() => onAddNode("skill")}
+									className="flex items-center cursor-grab"
+								>
+									<span className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-sm shrink-0">
+										✦
+									</span>
+									<div className="flex flex-col">
+										<span className="text-sm font-semibold leading-tight">
+											Skill
+										</span>
+										<span className="text-xs text-muted-foreground">
+											Guidelines + libraries
+										</span>
+									</div>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									draggable
+									onDragStart={(e: React.DragEvent) =>
+										onDragStart(e, "category")
+									}
+									onClick={() => onAddNode("category")}
+									className="flex items-center gap-2.5 cursor-grab"
+								>
+									<span className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-sm shrink-0">
+										📁
+									</span>
+									<div className="flex flex-col">
+										<span className="text-sm font-semibold leading-tight">
+											Category
+										</span>
+										<span className="text-xs text-muted-foreground">
+											Group related skills
+										</span>
+									</div>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+							<SidebarMenuItem>
+								<SidebarMenuButton
+									draggable
+									onDragStart={(e: React.DragEvent) => onDragStart(e, "output")}
+									onClick={() => onAddNode("output")}
+									className="flex items-center gap-2.5 cursor-grab"
+								>
+									<span className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-sm shrink-0">
+										📄
+									</span>
+									<div className="flex flex-col">
+										<span className="text-sm font-semibold leading-tight">
+											Output
+										</span>
+										<span className="text-xs text-muted-foreground">
+											Generate markdown
+										</span>
+									</div>
+								</SidebarMenuButton>
+							</SidebarMenuItem>
+						</SidebarMenu>
+					</SidebarGroupContent>
+				</SidebarGroup>
 
-				<button
-					type="button"
-					className="sidebar-item"
-					draggable
-					onDragStart={(e) => onDragStart(e, "skill")}
-					onClick={() => onAddNode("skill")}
-				>
-					<span className="sidebar-item-icon">✦</span>
-					<div>
-						<div className="sidebar-item-name">Skill</div>
-						<div className="sidebar-item-desc">Guidelines + libraries</div>
-					</div>
-				</button>
+				<Separator className="my-2" />
 
-				<button
-					type="button"
-					className="sidebar-item"
-					draggable
-					onDragStart={(e) => onDragStart(e, "category")}
-					onClick={() => onAddNode("category")}
-				>
-					<span className="sidebar-item-icon">📁</span>
-					<div>
-						<div className="sidebar-item-name">Category</div>
-						<div className="sidebar-item-desc">Group related skills</div>
-					</div>
-				</button>
-
-				<button
-					type="button"
-					className="sidebar-item"
-					draggable
-					onDragStart={(e) => onDragStart(e, "output")}
-					onClick={() => onAddNode("output")}
-				>
-					<span className="sidebar-item-icon">📄</span>
-					<div>
-						<div className="sidebar-item-name">Output</div>
-						<div className="sidebar-item-desc">Generate markdown</div>
-					</div>
-				</button>
-
-				<div className="sidebar-divider" />
-
-				<div className="sidebar-stats">
+				<div className="text-center text-[11px] text-muted-foreground px-2 py-1">
 					{nodesLength} nodes · {edgesLength} edges
 				</div>
 
-				<button
-					type="button"
-					className="sidebar-btn"
-					onClick={handleExport}
-					disabled={nodesLength === 0}
-				>
-					Export JSON
-				</button>
-				<button type="button" className="sidebar-btn" onClick={handleImport}>
-					Import JSON
-				</button>
-				<input
-					ref={fileRef}
-					type="file"
-					accept=".json"
-					onChange={handleFileChange}
-					className="hidden"
-				/>
-			</div>
-
-			<div className="sidebar-footer">
-				<div className="sidebar-footer-row">
-					<ThemeToggle />
+				<div className="flex flex-col gap-1.5 px-2 mt-1">
+					<Button
+						variant="outline"
+						size="sm"
+						className="w-full"
+						onClick={handleExport}
+						disabled={nodesLength === 0}
+					>
+						<Download className="size-3.5" />
+						Export JSON
+					</Button>
+					<Button
+						variant="outline"
+						size="sm"
+						className="w-full"
+						onClick={handleImport}
+					>
+						<Upload className="size-3.5" />
+						Import JSON
+					</Button>
+					<input
+						ref={fileRef}
+						type="file"
+						accept=".json"
+						onChange={handleFileChange}
+						className="hidden"
+					/>
 				</div>
+			</SidebarContent>
+
+			<SidebarFooter className="gap-2 px-3 pb-3">
+				<ThemeToggle />
 				<ApiKeyBar />
-			</div>
-		</div>
+			</SidebarFooter>
+		</Sidebar>
 	);
 }
