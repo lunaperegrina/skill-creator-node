@@ -12,6 +12,7 @@ import {
 } from "react";
 import type { OutputNodeData } from "../../../types";
 import { Button } from "../../ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip";
 
 const MarkdownPreview = lazy(() => import("./MarkdownPreview"));
 
@@ -57,103 +58,126 @@ function OutputNode({ id, data, selected }: OutputNodeProps) {
 
 	return (
 		<div className={`flow-node output-node ${selected ? "is-selected" : ""}`}>
-			<Handle
-				type="target"
-				position={Position.Left}
-				className="flow-handle"
-				id="a"
-			/>
-			<Handle
-				type="target"
-				position={Position.Left}
-				className="flow-handle flow-handle-2"
-				id="b"
-			/>
-			<Handle
-				type="target"
-				position={Position.Left}
-				className="flow-handle flow-handle-3"
-				id="c"
-			/>
-			<Handle
-				type="target"
-				position={Position.Left}
-				className="flow-handle flow-handle-4"
-				id="d"
-			/>
-			<div className="flow-node-header">
-				<span className="flow-node-icon">📄</span>
-				<input
-					type="text"
-					className="flow-node-title"
-					value={title}
-					onChange={(e) => {
-						setTitle(e.target.value);
-						d.title = e.target.value;
-					}}
+				<Handle
+					type="target"
+					position={Position.Left}
+					className="flow-handle"
+					id="a"
 				/>
-			</div>
-			<div className="flex gap-1.5 mt-2">
-				<Button
-					size="sm"
-					className="flex-1 text-xs"
-					onClick={() => emitGenerate(false)}
-				>
-					<FileText className="size-3.5" />
-					Generate
-				</Button>
-				<Button
-					variant="outline"
-					size="sm"
-					className="flex-1 text-xs"
-					onClick={() => emitGenerate(true)}
-				>
-					<Sparkles className="size-3.5" />
-					Refine with AI
-				</Button>
-			</div>
-			{markdown && (
-				<div className="flex gap-1.5 mt-2">
-					<Button
-						variant="outline"
-						size="sm"
-						className="flex-1 text-xs"
-						onClick={handleCopy}
-					>
-						<Copy className="size-3.5" />
-						{copied ? "Copied!" : "Copy"}
-					</Button>
-					<Button
-						variant="outline"
-						size="sm"
-						className="flex-1 text-xs"
-						onClick={handleDownload}
-					>
-						<Download className="size-3.5" />
-						Download .md
-					</Button>
+				<Handle
+					type="target"
+					position={Position.Left}
+					className="flow-handle flow-handle-2"
+					id="b"
+				/>
+				<Handle
+					type="target"
+					position={Position.Left}
+					className="flow-handle flow-handle-3"
+					id="c"
+				/>
+				<Handle
+					type="target"
+					position={Position.Left}
+					className="flow-handle flow-handle-4"
+					id="d"
+				/>
+				<div className="flow-node-header">
+					<span className="flow-node-icon">📄</span>
+					<input
+						type="text"
+						className="flow-node-title"
+						value={title}
+						onChange={(e) => {
+							setTitle(e.target.value);
+							d.title = e.target.value;
+						}}
+					/>
+					<div className="flex gap-1">
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									size="icon"
+									variant="ghost"
+									className="size-7"
+									onClick={() => emitGenerate(false)}
+								>
+									<FileText className="size-3.5" />
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>Generate</TooltipContent>
+						</Tooltip>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									size="icon"
+									variant="ghost"
+									className="size-7"
+									onClick={() => emitGenerate(true)}
+								>
+									<Sparkles className="size-3.5" />
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>Refine with AI</TooltipContent>
+						</Tooltip>
+						{markdown && (
+							<>
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<Button
+											size="icon"
+											variant="ghost"
+											className="size-7"
+											onClick={handleCopy}
+										>
+											<Copy className="size-3.5" />
+										</Button>
+									</TooltipTrigger>
+									<TooltipContent>{copied ? "Copied!" : "Copy"}</TooltipContent>
+								</Tooltip>
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<Button
+											size="icon"
+											variant="ghost"
+											className="size-7"
+											onClick={handleDownload}
+										>
+											<Download className="size-3.5" />
+										</Button>
+									</TooltipTrigger>
+									<TooltipContent>Download .md</TooltipContent>
+								</Tooltip>
+							</>
+						)}
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									size="icon"
+									variant={mode === "edit" ? "default" : "ghost"}
+									className="size-7"
+									onClick={() => setMode("edit")}
+								>
+									<Pencil className="size-3.5" />
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>Edit</TooltipContent>
+						</Tooltip>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									size="icon"
+									variant={mode === "preview" ? "default" : "ghost"}
+									className="size-7"
+									onClick={() => setMode("preview")}
+								>
+									<Eye className="size-3.5" />
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>Preview</TooltipContent>
+						</Tooltip>
+					</div>
 				</div>
-			)}
-			<div className="flow-node-mode-toggle mt-2">
-				<Button
-					variant={mode === "edit" ? "default" : "ghost"}
-					size="sm"
-					className="flex-1 text-xs"
-					onClick={() => setMode("edit")}
-				>
-					<Pencil className="size-3" />
-					Edit
-				</Button>
-				<Button
-					variant={mode === "preview" ? "default" : "ghost"}
-					size="sm"
-					className="flex-1 text-xs"
-					onClick={() => setMode("preview")}
-				>
-					<Eye className="size-3" />
-					Preview
-				</Button>
-			</div>
 			{mode === "edit" ? (
 				<textarea
 					className="flow-node-markdown-textarea"

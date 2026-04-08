@@ -17,6 +17,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import "@xyflow/react/dist/style.css";
 import { X } from "lucide-react";
+import { TooltipProvider } from "../ui/tooltip";
 import { loadAIConfig } from "../../lib/ai-client";
 import { loadGraph, saveGraph } from "../../lib/graph-storage";
 import {
@@ -314,8 +315,9 @@ function FlowEditorInner({ apiConfig }: FlowEditorInnerProps) {
 				edgesLength={edges.length}
 			/>
 			<SidebarInset className="relative overflow-hidden">
-				<div className="flow-canvas h-full w-full" ref={reactFlowWrapper}>
-					<ReactFlow
+				<TooltipProvider delay={0}>
+					<div className="flow-canvas h-full w-full" ref={reactFlowWrapper}>
+						<ReactFlow
 						nodes={nodes}
 						edges={edges}
 						onNodesChange={onNodesChange}
@@ -335,10 +337,10 @@ function FlowEditorInner({ apiConfig }: FlowEditorInnerProps) {
 							className="flow-minimap"
 							maskColor="var(--flow-minimap-mask)"
 						/>
-					</ReactFlow>
-				</div>
+						</ReactFlow>
+					</div>
 
-				{error && (
+					{error && (
 					<div className="flow-error">
 						<span>{error}</span>
 						<Button
@@ -358,6 +360,7 @@ function FlowEditorInner({ apiConfig }: FlowEditorInnerProps) {
 						<span>Generating...</span>
 					</div>
 				)}
+				</TooltipProvider>
 			</SidebarInset>
 		</SidebarProvider>
 	);

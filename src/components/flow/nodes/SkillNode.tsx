@@ -4,6 +4,7 @@ import { Eye, Pencil, Sparkles } from "lucide-react";
 import { lazy, memo, Suspense, useState } from "react";
 import type { SkillNodeData } from "../../../types";
 import { Button } from "../../ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../../ui/tooltip";
 import LibSelect from "../LibSelect";
 
 const MarkdownPreview = lazy(() => import("./MarkdownPreview"));
@@ -24,40 +25,61 @@ function SkillNode({ id, data, selected }: NodeProps) {
 
 	return (
 		<div className={`flow-node skill-node ${selected ? "is-selected" : ""}`}>
-			<Handle type="target" position={Position.Left} className="flow-handle" />
-			<div className="flow-node-header">
-				<span className="flow-node-icon">✦</span>
-				<input
-					type="text"
-					className="flow-node-title"
-					value={name}
-					onChange={(e) => {
-						setName(e.target.value);
-						d.name = e.target.value;
-					}}
-					placeholder="Skill name..."
-				/>
-			</div>
-			<div className="flow-node-mode-toggle">
-				<Button
-					variant={mode === "edit" ? "default" : "ghost"}
-					size="sm"
-					className="flex-1 text-xs"
-					onClick={() => setMode("edit")}
-				>
-					<Pencil className="size-3" />
-					Edit
-				</Button>
-				<Button
-					variant={mode === "preview" ? "default" : "ghost"}
-					size="sm"
-					className="flex-1 text-xs"
-					onClick={() => setMode("preview")}
-				>
-					<Eye className="size-3" />
-					Preview
-				</Button>
-			</div>
+				<Handle type="target" position={Position.Left} className="flow-handle" />
+				<div className="flow-node-header">
+					<span className="flow-node-icon">✦</span>
+					<input
+						type="text"
+						className="flow-node-title"
+						value={name}
+						onChange={(e) => {
+							setName(e.target.value);
+							d.name = e.target.value;
+						}}
+						placeholder="Skill name..."
+					/>
+					<div className="flex gap-1">
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									size="icon"
+									variant="ghost"
+									className="size-7"
+									onClick={emitRefine}
+								>
+									<Sparkles className="size-3.5" />
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>Refine with AI</TooltipContent>
+						</Tooltip>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									size="icon"
+									variant={mode === "edit" ? "default" : "ghost"}
+									className="size-7"
+									onClick={() => setMode("edit")}
+								>
+									<Pencil className="size-3.5" />
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>Edit</TooltipContent>
+						</Tooltip>
+						<Tooltip>
+							<TooltipTrigger asChild>
+								<Button
+									size="icon"
+									variant={mode === "preview" ? "default" : "ghost"}
+									className="size-7"
+									onClick={() => setMode("preview")}
+								>
+									<Eye className="size-3.5" />
+								</Button>
+							</TooltipTrigger>
+							<TooltipContent>Preview</TooltipContent>
+						</Tooltip>
+					</div>
+				</div>
 			{mode === "edit" ? (
 				<textarea
 					className="flow-node-textarea"
@@ -88,15 +110,6 @@ function SkillNode({ id, data, selected }: NodeProps) {
 					)}
 				</div>
 			)}
-			<Button
-				variant="outline"
-				size="sm"
-				className="w-full text-xs mt-2"
-				onClick={emitRefine}
-			>
-				<Sparkles className="size-3.5" />
-				Refine with AI
-			</Button>
 			<LibSelect
 				selected={libraries}
 				onChange={(libs) => {
